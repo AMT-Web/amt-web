@@ -317,7 +317,7 @@
       if (cue) cue.style.opacity = o0.toFixed(3);
       hud.style.opacity = ((1 - smooth(0.36, 0.46, p)) * intro).toFixed(3);
       barsEl.style.opacity = smooth(0.88, 0.95, p).toFixed(3);
-      noteEl.style.opacity = (tA * 0.9).toFixed(3);
+      if (noteEl) noteEl.style.opacity = (tA * 0.9).toFixed(3);
     }
     var SX = 0, SY = 0;
     var PALETTE = [[19, 167, 179], [66, 186, 196], [170, 232, 237]];
