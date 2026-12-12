@@ -17,6 +17,7 @@
   function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function byId(id) { return document.getElementById(id); }
+  var EASE = 0.16;   // segundos que tarda el avance en alcanzar al scroll (suavizado)
   function rng(seed) {
     return function () {
       seed = (seed + 0x6d2b79f5) | 0;
@@ -80,7 +81,7 @@
     var count = 0, X, Y, Z, U, D, G, JIT, FX, BY, TR, groups, nodes, links;
     // Puntos de captura repartidos por el relieve (x, z)
     var NODE_XZ = [[-1.05, -1.55], [0.3, -1.8], [1.15, -1.0], [-0.35, -0.8], [0.8, -0.15], [-1.2, 0.3], [0.1, 0.55], [1.2, 0.95], [-0.55, 1.45], [0.6, 1.8]];
-    var p = 0, time = 0, t0 = -1, mx = 0, my = 0, tmx = 0, tmy = 0;
+    var p = 0, pt = 0, pReady = false, lastNow = 0, time = 0, t0 = -1, mx = 0, my = 0, tmx = 0, tmy = 0;
     var raf = 0, inView = true, lastHud = -1;
 
     // Relieve de puntos
@@ -149,9 +150,11 @@
       kick();
     }
 
+    // El scroll fija el destino (pt); el avance mostrado (p) lo alcanza con
+    // suavizado, para que la rueda del mouse no produzca saltos.
     function readScroll() {
       var rect = story.getBoundingClientRect();
-      p = clamp(-rect.top / Math.max(1, rect.height - H), 0, 1);
+      pt = clamp(-rect.top / Math.max(1, rect.height - H), 0, 1);
     }
 
     function setStage(el, o, y) {
@@ -324,9 +327,17 @@
       if (!reduce) { time = now / 1000; if (t0 < 0) t0 = time; }
       mx += (tmx - mx) * 0.06; my += (tmy - my) * 0.06;
       readScroll();
+      var dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
+      lastNow = now;
+      if (reduce || !pReady) { p = pt; pReady = true; }
+      else {
+        p += (pt - p) * (1 - Math.exp(-dt / EASE));
+        if (Math.abs(pt - p) < 0.0004) p = pt;
+      }
       draw();
-      var settling = Math.abs(tmx - mx) + Math.abs(tmy - my) > 0.002;
+      var settling = Math.abs(tmx - mx) + Math.abs(tmy - my) > 0.002 || p !== pt;
       if ((!reduce && inView && !document.hidden) || settling) kick();
+      else lastNow = 0;
     }
     function kick() { if (!raf) raf = window.requestAnimationFrame(frame); }
 
@@ -362,7 +373,7 @@
     var W = 0, H = 0, dpr = 1, small = false, U = 200;
     var planes = [], bars = [], screen = [], sphere = [];
     var USERS = [[-0.62, 0.72], [0, 0.84], [0.62, 0.72]];
-    var Lv = 0, pre = 0, time = 0, mx = 0, my = 0, tmx = 0, tmy = 0, raf = 0, inView = false, active = -1;
+    var Lv = 0, pre = 0, LvT = 0, preT = 0, sReady = false, lastNow = 0, time = 0, mx = 0, my = 0, tmx = 0, tmy = 0, raf = 0, inView = false, active = -1;
     var PX = 0, PY = 0, PD = 1, ox = 0, oy = 0, focal = 1, camY = 0, cyw = 1, syw = 0, cpt = 1, spt = 0;
     var SX0 = -0.78, SX1 = 0.78, SY0 = 0.05, SY1 = 0.31;
 
@@ -416,10 +427,11 @@
       kick();
     }
 
+    // Igual que en la historia: el scroll fija el destino y el avance lo alcanza suavizado
     function readScroll() {
       var rect = sec.getBoundingClientRect();
-      pre = clamp(1 - rect.top / window.innerHeight, 0, 1);
-      Lv = clamp(-rect.top / Math.max(1, rect.height - H), 0, 1) * SPAN;
+      preT = clamp(1 - rect.top / window.innerHeight, 0, 1);
+      LvT = clamp(-rect.top / Math.max(1, rect.height - H), 0, 1) * SPAN;
     }
 
     function proj(x, y, z) {
@@ -618,9 +630,19 @@
       if (!reduce) time = now / 1000;
       mx += (tmx - mx) * 0.06; my += (tmy - my) * 0.06;
       readScroll();
+      var dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
+      lastNow = now;
+      if (reduce || !sReady) { pre = preT; Lv = LvT; sReady = true; }
+      else {
+        var k = 1 - Math.exp(-dt / EASE);
+        pre += (preT - pre) * k; Lv += (LvT - Lv) * k;
+        if (Math.abs(preT - pre) < 0.0005) pre = preT;
+        if (Math.abs(LvT - Lv) < 0.0015) Lv = LvT;
+      }
       draw();
-      var settling = Math.abs(tmx - mx) + Math.abs(tmy - my) > 0.002;
+      var settling = Math.abs(tmx - mx) + Math.abs(tmy - my) > 0.002 || pre !== preT || Lv !== LvT;
       if ((!reduce && inView && !document.hidden) || settling) kick();
+      else lastNow = 0;
     }
     function kick() { if (!raf) raf = window.requestAnimationFrame(frame); }
 
