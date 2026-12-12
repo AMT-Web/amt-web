@@ -315,7 +315,7 @@
       setStage(stages[2], o2, 26 * (1 - o2));
       setStage(stages[3], o3, 26 * (1 - o3));
       if (cue) cue.style.opacity = o0.toFixed(3);
-      hud.style.opacity = ((1 - smooth(0.36, 0.46, p)) * intro).toFixed(3);
+      hud.style.opacity = o1.toFixed(3);          // el panel de captura acompaña solo a "Medimos"
       barsEl.style.opacity = smooth(0.88, 0.95, p).toFixed(3);
       if (noteEl) noteEl.style.opacity = (tA * 0.9).toFixed(3);
     }
