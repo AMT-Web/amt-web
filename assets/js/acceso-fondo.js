@@ -5,8 +5,9 @@
    cada tramo. El cursor (o el dedo) riega el camino: donde pasa, el polvo baja.
    El fondo acompaña al formulario: un barrido mientras verifica y un destello
    si el ingreso no resulta.
-   Todos los datos son una simulación. Con "reducir movimiento" se dibuja un
-   solo cuadro y no hay interacción. */
+   Todos los datos son inventados para la simulación: no corresponden a ningún
+   camino ni medición real. Con "reducir movimiento" se dibuja un solo cuadro y
+   no hay interacción. */
 (function () {
   "use strict";
   var canvas = document.getElementById("portal-bg");
@@ -46,9 +47,9 @@
   var Z0 = -ZMAX * 0.97, Z1 = ZMAX * 0.97;       // parte del camino que se recorre: la que queda dentro de la pantalla
   function roadZ(u) { return Z0 + (Z1 - Z0) * Math.pow(u, 1.4); }   // el exponente compensa la perspectiva
 
-  /* ---------- Simulación de una medición (datos ilustrativos) ---------- */
-  var EF0 = [94, 88, 76, 43, 86, 79];            // eficiencia con que parte cada tramo, %
-  var KM = ["Km 18", "Km 18,5", "Km 19", "Km 19,5", "Km 20", "Km 20,5"];
+  /* ---------- Simulación de una medición (valores inventados: nada viene de un camino ni de una medición real) ---------- */
+  var EF0 = [92, 84, 71, 44, 88, 77];            // eficiencia con que parte cada tramo, %
+  var TRAMOS = "ABCDEF";                         // nombre genérico de cada tramo
   var META = 70, NT = 6, PER = 28, NC = NT * PER; // 28 celdas por tramo
   var ef0 = new Float32Array(NC);                // estado al que vuelve cada celda
   var ef = new Float32Array(NC);                 // estado actual (sube al regar)
@@ -92,8 +93,8 @@
   var STN = [[0.14, 0.42], [0.4, 0.46], [0.63, 0.44], [0.86, 0.4]];   // puntos de captura: avance y distancia al camino
   var SWX = [], SWY = [], SWZ = [];
   var hint = byId("portal-hint");
-  var simKm = byId("sim-km"), simMp = byId("sim-mp"), simCond = byId("sim-cond"), simEf = byId("sim-ef");
-  var hudT = -1, lecturaMp = 137;
+  var simTramo = byId("sim-tramo"), simMp = byId("sim-mp"), simCond = byId("sim-cond"), simEf = byId("sim-ef");
+  var hudT = -1, lecturaMp = 164;
 
   (function () { var r = rng(19); for (var i = 0; i < NC * 3; i++) JIT[i] = r() - 0.5; })();
 
@@ -253,8 +254,8 @@
       hudT = time;
       var e = ef[c];
       lecturaMp = Math.round(55 + polvo(e) * 820 * (1 + 0.07 * Math.sin(time * 2.7) + 0.05 * Math.sin(time * 7.3 + c)));
-      if (simKm) {
-        simKm.textContent = KM[Math.floor(c / PER)];
+      if (simTramo) {
+        simTramo.textContent = TRAMOS.charAt(Math.floor(c / PER));
         simMp.textContent = lecturaMp;
         simCond.textContent = estado(e);
         simEf.textContent = Math.round(e);
@@ -434,7 +435,8 @@
         ctx.globalAlpha = fa * 0.8;
         ctx.fillStyle = bajo ? "rgb(255,170,158)" : "rgb(157,177,204)";
         ctx.font = "500 " + Math.round(11 * dot) + "px Inter, system-ui, sans-serif";
-        ctx.fillText(bajo ? KM[n] + " · volver a aplicar" : KM[n], lx, SY + 4 + Math.round(14 * dot));
+        var nombre = "Tramo " + TRAMOS.charAt(n);
+        ctx.fillText(bajo ? nombre + " · volver a aplicar" : nombre, lx, SY + 4 + Math.round(14 * dot));
       }
       ctx.textAlign = "left";
       ctx.globalAlpha = 1;

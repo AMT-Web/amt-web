@@ -70,11 +70,12 @@ de puntos del inicio, visto con un camino por el fondo:
 - En pantallas anchas, un panel muestra la lectura ("Simulación de una
   medición"). En teléfonos la tarjeta baja y deja una franja para ver la escena.
 
-Todos los datos del fondo son una simulación (`EF0` y `KM` al inicio del
-archivo) y el panel lo dice. Con "reducir movimiento" se dibuja un solo cuadro
-y no hay interacción. Si el equipo no alcanza a dibujar a tiempo, el fondo baja
-solo la cantidad de puntos. El encuadre de cada tamaño de pantalla está en
-`VISTA_ANCHA` y `VISTA_ANGOSTA`.
+Todos los datos del fondo son inventados para la simulación (`EF0` y `TRAMOS`
+al inicio del archivo) y el panel lo dice: los tramos se llaman A a F y ningún
+valor viene de un camino ni de una medición real. Con "reducir movimiento" se
+dibuja un solo cuadro y no hay interacción. Si el equipo no alcanza a dibujar a
+tiempo, el fondo baja solo la cantidad de puntos. El encuadre de cada tamaño de
+pantalla está en `VISTA_ANCHA` y `VISTA_ANGOSTA`.
 
 ## Direcciones
 
