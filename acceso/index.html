@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../assets/css/styles.css">
 </head>
 <body class="access-page portal-page">
-  <!-- Fondo: el valle de puntos del inicio con un camino; un punto de medición lo recorre y el cursor lo riega -->
+  <!-- Fondo: el valle de puntos del inicio con un camino; un punto de medición lo recorre y el cursor lo estabiliza -->
   <canvas class="portal-bg" id="portal-bg" aria-hidden="true"></canvas>
 
   <header class="nav">
@@ -87,16 +87,16 @@
       </div>
     </div>
 
-    <!-- Lectura de la simulación que corre en el fondo y pista para regar el camino -->
+    <!-- Lectura de la simulación que corre en el fondo y pista para interactuar con el camino -->
     <div class="hud portal-hud" id="portal-hud" aria-hidden="true">
       <p class="hud-title"><i></i>Simulación de una medición</p>
       <dl>
         <div><dt>Tramo</dt><dd id="sim-tramo">A</dd></div>
-        <div><dt>MP10</dt><dd><span id="sim-mp">164</span> <small>µg/m³</small></dd></div>
-        <div><dt>Camino</dt><dd id="sim-cond">Recién regado</dd></div>
-        <div><dt>Eficiencia</dt><dd><span id="sim-ef">92</span> <small>%</small></dd></div>
+        <div><dt>Lectura</dt><dd id="sim-lectura">164</dd></div>
+        <div><dt>Estado</dt><dd id="sim-estado">Estable</dd></div>
+        <div><dt>Registros</dt><dd id="sim-registros">288</dd></div>
       </dl>
-      <p class="portal-hint" id="portal-hint">Pasa el cursor por el camino para regarlo</p>
+      <p class="portal-hint" id="portal-hint">Pasa el cursor por el camino para estabilizar la señal</p>
     </div>
   </main>
 

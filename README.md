@@ -57,25 +57,26 @@ JavaScript el contenido se lee como texto y el logo se muestra como imagen.
 `assets/js/acceso-fondo.js` dibuja en `<canvas>`, sin librerías, el mismo valle
 de puntos del inicio, visto con un camino por el fondo:
 
-- Un punto de medición recorre el camino y levanta polvo según el estado de
-  cada tramo: una nube en el tramo seco, casi nada en el recién regado. Lleva
-  pegada su lectura (MP10) y deja dibujada sobre el camino la lectura de la
-  pasada y, al borde, la eficiencia de cada tramo.
-- El cursor (o el dedo) riega el camino: donde pasa, el polvo baja y la
-  eficiencia de ese tramo sube en la siguiente pasada. El riego se seca solo.
+- Un punto de medición recorre el camino y lee una señal. Donde la señal es
+  inestable aparece una nube de ruido; donde es estable, casi nada. Lleva
+  pegada su lectura y deja dibujada sobre el camino la lectura de la pasada y,
+  al borde, el estado de cada tramo.
+- El cursor (o el dedo) estabiliza el camino: donde pasa, el ruido baja y el
+  estado de ese tramo mejora en la siguiente pasada. El ajuste se pierde solo.
 - Los puntos de captura al borde del camino se enlazan entre sí y con la
   tarjeta de ingreso: el dato llega al portal.
 - El fondo acompaña al formulario: un barrido mientras verifica y un destello
   si el ingreso no resulta (`acceso.js` avisa con el evento `amt:acceso`).
-- En pantallas anchas, un panel muestra la lectura ("Simulación de una
-  medición"). En teléfonos la tarjeta baja y deja una franja para ver la escena.
+- En pantallas anchas, un panel muestra tramo, lectura, estado y registros
+  ("Simulación de una medición"). En teléfonos la tarjeta baja y deja una
+  franja para ver la escena.
 
-Todos los datos del fondo son inventados para la simulación (`EF0` y `TRAMOS`
-al inicio del archivo) y el panel lo dice: los tramos se llaman A a F y ningún
-valor viene de un camino ni de una medición real. Con "reducir movimiento" se
-dibuja un solo cuadro y no hay interacción. Si el equipo no alcanza a dibujar a
-tiempo, el fondo baja solo la cantidad de puntos. El encuadre de cada tamaño de
-pantalla está en `VISTA_ANCHA` y `VISTA_ANGOSTA`.
+Todos los datos del fondo son inventados para la simulación (`NIVEL0` y
+`TRAMOS` al inicio del archivo) y el panel lo dice: ningún valor viene de una
+medición real. Con "reducir movimiento" se dibuja un solo cuadro y no hay
+interacción. Si el equipo no alcanza a dibujar a tiempo, el fondo baja solo la
+cantidad de puntos. El encuadre de cada tamaño de pantalla está en
+`VISTA_ANCHA` y `VISTA_ANGOSTA`.
 
 ## Direcciones
 

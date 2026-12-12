@@ -417,9 +417,11 @@ html:not(.js) #levels-canvas { display: none; }
 .portal-dots button:hover::after { background: rgba(255, 255, 255, 0.55); }
 .portal-dots button.is-on::after { width: 1.1rem; background: var(--teal-light); }
 
-/* Lectura de la simulación del fondo, con la pista para regar el camino (solo con el fondo en movimiento y en pantallas anchas) */
+/* Lectura de la simulación del fondo, con la pista para interactuar con el camino (solo con el fondo en movimiento y en pantallas anchas) */
 .portal-hud { display: none; left: auto; right: var(--gutter); bottom: 1.5rem; }
 .portal-hud dd { min-width: 3.4rem; }
+.portal-hud #sim-estado { min-width: 7.9rem; }
+.portal-hud #sim-registros { min-width: 4rem; }
 .portal-hud dd.is-low, .portal-hud dd.is-low small { color: var(--alert); }
 .portal-hint { display: flex; align-items: center; gap: 0.6rem; margin: 0.8rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--hair-dark); font-size: 0.75rem; color: var(--on-dark); transition: opacity 0.8s ease; }
 .portal-hint::before { content: ""; flex: none; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: 1.5px dashed rgba(120, 226, 234, 0.8); background: radial-gradient(circle, rgba(120, 226, 234, 0.95) 0 18%, transparent 24%); }

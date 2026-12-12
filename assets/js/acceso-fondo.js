@@ -1,13 +1,14 @@
 /* AMT · fondo de la página de acceso (sin dependencias)
    Un valle de puntos en 3D con un camino al fondo: el mismo relieve del inicio.
-   Un punto de medición recorre el camino y levanta polvo según el estado de
-   cada tramo; detrás deja dibujada la lectura y, al borde, la eficiencia de
-   cada tramo. El cursor (o el dedo) riega el camino: donde pasa, el polvo baja.
+   Un punto de medición recorre el camino y lee una señal: donde la señal es
+   inestable aparece una nube de ruido. Detrás deja dibujada la lectura y, al
+   borde, el estado de cada tramo. El cursor (o el dedo) estabiliza el camino:
+   donde pasa, el ruido baja.
    El fondo acompaña al formulario: un barrido mientras verifica y un destello
    si el ingreso no resulta.
-   Todos los datos son inventados para la simulación: no corresponden a ningún
-   camino ni medición real. Con "reducir movimiento" se dibuja un solo cuadro y
-   no hay interacción. */
+   Todos los datos son inventados para la simulación: no corresponden a ninguna
+   medición real. Con "reducir movimiento" se dibuja un solo cuadro y no hay
+   interacción. */
 (function () {
   "use strict";
   var canvas = document.getElementById("portal-bg");
@@ -19,6 +20,7 @@
   /* ---------- Utilidades ---------- */
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function lerp(a, b, t) { return a + (b - a) * t; }
+  function miles(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }   // 12480 → "12.480"
   function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function rng(seed) {
     return function () {
@@ -47,25 +49,26 @@
   var Z0 = -ZMAX * 0.97, Z1 = ZMAX * 0.97;       // parte del camino que se recorre: la que queda dentro de la pantalla
   function roadZ(u) { return Z0 + (Z1 - Z0) * Math.pow(u, 1.4); }   // el exponente compensa la perspectiva
 
-  /* ---------- Simulación de una medición (valores inventados: nada viene de un camino ni de una medición real) ---------- */
-  var EF0 = [92, 84, 71, 44, 88, 77];            // eficiencia con que parte cada tramo, %
+  /* ---------- Simulación de una medición (valores inventados: nada viene de una medición real) ---------- */
+  var NIVEL0 = [92, 84, 71, 44, 88, 77];         // estabilidad de la señal con que parte cada tramo (0 a 100)
   var TRAMOS = "ABCDEF";                         // nombre genérico de cada tramo
-  var META = 70, NT = 6, PER = 28, NC = NT * PER; // 28 celdas por tramo
-  var ef0 = new Float32Array(NC);                // estado al que vuelve cada celda
-  var ef = new Float32Array(NC);                 // estado actual (sube al regar)
+  var META = 70, NT = 6, PER = 28, NC = NT * PER; // bajo la meta el tramo está fuera de rango; 28 celdas por tramo
+  var REG_PASADA = 2400;                         // registros que suma una pasada completa
+  var nivel0 = new Float32Array(NC);             // estado al que vuelve cada celda
+  var nivel = new Float32Array(NC);              // estado actual (sube al estabilizar)
   var meas = new Float32Array(NC);               // última lectura registrada
-  var fresh = new Float32Array(NC);              // riego recién aplicado (destello)
-  var efTramo = EF0.slice();                     // última eficiencia medida de cada tramo
+  var fresh = new Float32Array(NC);              // ajuste recién aplicado (destello)
+  var nivelTramo = NIVEL0.slice();               // último nivel medido de cada tramo
   (function () {
     for (var i = 0; i < NC; i++) {
-      var x = ((i + 0.5) / NC) * NT, k = Math.floor(x), t = x - k, v = EF0[k];
-      if (t < 0.2 && k > 0) v = lerp(EF0[k - 1], EF0[k], smooth(0, 1, 0.5 + t / 0.4));
-      else if (t > 0.8 && k < NT - 1) v = lerp(EF0[k], EF0[k + 1], smooth(0, 1, (t - 0.8) / 0.4));
-      ef0[i] = ef[i] = meas[i] = v;
+      var x = ((i + 0.5) / NC) * NT, k = Math.floor(x), t = x - k, v = NIVEL0[k];
+      if (t < 0.2 && k > 0) v = lerp(NIVEL0[k - 1], NIVEL0[k], smooth(0, 1, 0.5 + t / 0.4));
+      else if (t > 0.8 && k < NT - 1) v = lerp(NIVEL0[k], NIVEL0[k + 1], smooth(0, 1, (t - 0.8) / 0.4));
+      nivel0[i] = nivel[i] = meas[i] = v;
     }
   })();
-  function polvo(e) { return clamp((100 - e) / 60, 0, 1); }   // nivel relativo de polvo para una eficiencia
-  function estado(e) { return e >= 90 ? "Recién regado" : e >= 80 ? "Regado" : e >= 60 ? "Semi seco" : "Seco"; }
+  function ruido(e) { return clamp((100 - e) / 60, 0, 1); }   // ruido relativo de la señal para un nivel de estabilidad
+  function estado(e) { return e >= 90 ? "Estable" : e >= 80 ? "En rango" : e >= META ? "En observación" : "Fuera de rango"; }
 
   /* ---------- Estado ---------- */
   // Encuadre: en pantallas anchas el camino queda a la izquierda de la tarjeta; en angostas, en una franja sobre ella
@@ -85,16 +88,16 @@
   var veh = 0.12, lastCell = -1;                 // avance del punto de medición (0 a 1)
   var mx = 0, my = 0, tmx = 0, tmy = 0;          // giro de la cámara con el cursor
   var ptr = { x: -9999, y: -9999, on: false, touch: false, golpe: false, fin: 0 };
-  var regando = false, yaRego = false;
+  var ajustando = false, yaAjusto = false;
   var busy = false, sweep = -1, flash = 0;       // acompañan al formulario
-  var drops = [];                                // gotas del riego
+  var marcas = [];                               // marcas del ajuste
   var cy = 1, sy = 0, cp = 1, sp = 0, SX = 0, SY = 0, SD = 1;
   var PALETTE = [[19, 167, 179], [66, 186, 196], [170, 232, 237]];
   var STN = [[0.14, 0.42], [0.4, 0.46], [0.63, 0.44], [0.86, 0.4]];   // puntos de captura: avance y distancia al camino
   var SWX = [], SWY = [], SWZ = [];
   var hint = byId("portal-hint");
-  var simTramo = byId("sim-tramo"), simMp = byId("sim-mp"), simCond = byId("sim-cond"), simEf = byId("sim-ef");
-  var hudT = -1, lecturaMp = 164;
+  var simTramo = byId("sim-tramo"), simLectura = byId("sim-lectura"), simEstado = byId("sim-estado"), simReg = byId("sim-registros");
+  var hudT = -1, lectura = 164, registros = veh * REG_PASADA;
 
   (function () { var r = rng(19); for (var i = 0; i < NC * 3; i++) JIT[i] = r() - 0.5; })();
 
@@ -187,29 +190,29 @@
 
   /* ---------- Avance de la simulación ---------- */
   function medir(k) {
-    meas[k] = ef[k];
-    if ((k + 1) % PER === 0) {                   // terminó un tramo: queda su eficiencia
+    meas[k] = nivel[k];
+    if ((k + 1) % PER === 0) {                   // terminó un tramo: queda su nivel
       var tr = (k + 1) / PER - 1, s = 0;
       for (var j = tr * PER; j <= k; j++) s += meas[j];
-      efTramo[tr] = s / PER;
+      nivelTramo[tr] = s / PER;
     }
   }
 
   function step(dt) {
     var i;
     mx += (tmx - mx) * 0.06; my += (tmy - my) * 0.06;
-    if (reduce) {                                // cuadro fijo: el punto queda a mitad del tramo seco
+    if (reduce) {                                // cuadro fijo: el punto queda a mitad del tramo fuera de rango
       veh = 0.58; lastCell = Math.floor(veh * NC);
-      lecturaMp = Math.round(55 + polvo(ef[lastCell]) * 820);
+      lectura = Math.round(55 + ruido(nivel[lastCell]) * 820);
       return;
     }
 
-    // el camino se seca de a poco y vuelve a su estado
+    // el ajuste se pierde de a poco y cada celda vuelve a su estado
     var kRel = 1 - Math.exp(-dt / 46), kFresh = Math.exp(-dt / 1.2);
-    for (i = 0; i < NC; i++) { ef[i] += (ef0[i] - ef[i]) * kRel; fresh[i] *= kFresh; }
+    for (i = 0; i < NC; i++) { nivel[i] += (nivel0[i] - nivel[i]) * kRel; fresh[i] *= kFresh; }
 
-    // riego con el cursor o el dedo (un toque sigue regando un instante después de levantar el dedo)
-    regando = false;
+    // ajuste con el cursor o el dedo (un toque sigue actuando un instante después de levantar el dedo)
+    ajustando = false;
     if (ptr.fin && time >= ptr.fin) { ptr.on = false; ptr.fin = 0; }
     if (ptr.on) {
       var R = ptr.touch ? 92 : 66, R2 = R * R, fuerza = ptr.golpe ? 40 : 7;
@@ -217,27 +220,28 @@
         var dx = RX[i] - ptr.x, dy = RY[i] - ptr.y, d2 = dx * dx + dy * dy;
         if (d2 < R2) {
           var g = 1 - Math.sqrt(d2) / R;
-          ef[i] += (97 - ef[i]) * (1 - Math.exp(-dt * fuerza * g));
+          nivel[i] += (97 - nivel[i]) * (1 - Math.exp(-dt * fuerza * g));
           if (g > fresh[i]) fresh[i] = g;
-          regando = true;
+          ajustando = true;
         }
       }
       ptr.golpe = false;
-      if (regando) {
-        if (drops.length < 70) {
-          for (i = 0; i < 2; i++) drops.push({ x: ptr.x + (Math.random() - 0.5) * R, y: ptr.y - 14 - Math.random() * 26, vx: (Math.random() - 0.5) * 30, vy: 60 + Math.random() * 90, a: 1 });
+      if (ajustando) {
+        if (marcas.length < 70) {
+          for (i = 0; i < 2; i++) marcas.push({ x: ptr.x + (Math.random() - 0.5) * R, y: ptr.y - 14 - Math.random() * 26, vx: (Math.random() - 0.5) * 30, vy: 60 + Math.random() * 90, a: 1 });
         }
-        if (!yaRego) { yaRego = true; if (hint) hint.classList.add("is-done"); }
+        if (!yaAjusto) { yaAjusto = true; if (hint) hint.classList.add("is-done"); }
       }
     }
-    for (i = drops.length - 1; i >= 0; i--) {
-      var q = drops[i];
+    for (i = marcas.length - 1; i >= 0; i--) {
+      var q = marcas[i];
       q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 260 * dt; q.a -= dt * 2.1;
-      if (q.a <= 0) drops.splice(i, 1);
+      if (q.a <= 0) marcas.splice(i, 1);
     }
 
     // el punto de medición avanza y va registrando la lectura de cada celda
-    veh += 0.034 * (busy ? 2.2 : 1) * dt;
+    var avance = 0.034 * (busy ? 2.2 : 1) * dt;
+    veh += avance; registros += avance * REG_PASADA;
     if (veh >= 1) veh -= 1;
     var c = Math.min(NC - 1, Math.floor(veh * NC));
     if (c !== lastCell) {
@@ -252,14 +256,14 @@
     // lectura del panel, cinco veces por segundo
     if (time - hudT > 0.2) {
       hudT = time;
-      var e = ef[c];
-      lecturaMp = Math.round(55 + polvo(e) * 820 * (1 + 0.07 * Math.sin(time * 2.7) + 0.05 * Math.sin(time * 7.3 + c)));
+      var e = nivel[c];
+      lectura = Math.round(55 + ruido(e) * 820 * (1 + 0.07 * Math.sin(time * 2.7) + 0.05 * Math.sin(time * 7.3 + c)));
       if (simTramo) {
         simTramo.textContent = TRAMOS.charAt(Math.floor(c / PER));
-        simMp.textContent = lecturaMp;
-        simCond.textContent = estado(e);
-        simEf.textContent = Math.round(e);
-        simEf.parentNode.classList.toggle("is-low", e < META);
+        simLectura.textContent = lectura;
+        simEstado.textContent = estado(e);
+        simEstado.classList.toggle("is-low", e < META);
+        simReg.textContent = miles(Math.floor(registros));
       }
     }
   }
@@ -311,26 +315,26 @@
     }
     ctx.globalAlpha = 1;
 
-    // 2. Camino: pálido; el tramo seco tira a cálido y el regado a turquesa, con un brillo mientras está recién regado
+    // 2. Camino: pálido; el tramo fuera de rango tira a cálido y el estable a turquesa, con un brillo mientras el ajuste es reciente
     var cv = Math.min(NC - 1, Math.floor(veh * NC));
     for (i = 0; i < NC; i++) {
       spot(RWX[i], (RWY[i] - 0.3) * relief, RWZ[i]);
       RX[i] = SX; RY[i] = SY; RD[i] = SD;
     }
     for (i = 0; i < NC; i++) {
-      var e = ef[i], dnr = clamp((RD[i] - (CAM - 2.7)) / 5.4, 0, 1);
-      var seco = smooth(META, 46, e), mojado = smooth(84, 96, e), fr = fresh[i];
-      var cr = lerp(lerp(214, 255, seco), 66, mojado), cg = lerp(lerp(232, 150, seco), 186, mojado), cb = lerp(lerp(238, 132, seco), 196, mojado);
+      var e = nivel[i], dnr = clamp((RD[i] - (CAM - 2.7)) / 5.4, 0, 1);
+      var inest = smooth(META, 46, e), estab = smooth(84, 96, e), fr = fresh[i];
+      var cr = lerp(lerp(214, 255, inest), 66, estab), cg = lerp(lerp(232, 150, inest), 186, estab), cb = lerp(lerp(238, 132, inest), 196, estab);
       ctx.fillStyle = "rgb(" + Math.round(cr) + "," + Math.round(cg) + "," + Math.round(cb) + ")";
       al = (0.78 - 0.5 * dnr) * intro;
-      sz = (2.1 + 0.3 * mojado + 1.5 * fr) * (1 - 0.4 * dnr) * dot;
+      sz = (2.1 + 0.3 * estab + 1.5 * fr) * (1 - 0.4 * dnr) * dot;
       var nx = i < NC - 1 ? RX[i + 1] - RX[i] : RX[i] - RX[i - 1], ny = i < NC - 1 ? RY[i + 1] - RY[i] : RY[i] - RY[i - 1];
       ctx.globalAlpha = al;
       for (var j = 0; j < 3; j++) {
         var f = (j - 1) / 3 + JIT[i * 3 + j] * 0.2;
         ctx.fillRect(RX[i] + nx * f - sz / 2, RY[i] + ny * f + JIT[i * 3 + (j + 1) % 3] * 2.2 * dot - sz / 2, sz, sz);
       }
-      if (fr > 0.05) {                              // brillo del camino recién regado
+      if (fr > 0.05) {                              // brillo del camino recién ajustado
         ctx.globalAlpha = al * 0.36 * fr;
         ctx.fillStyle = "rgb(120,226,234)";
         var gs = sz * 3.6;
@@ -339,9 +343,9 @@
     }
     ctx.globalAlpha = 1;
 
-    // 3. La lectura que deja el punto de medición: más alto, más polvo
+    // 3. La lectura que deja el punto de medición: más alto, más ruido
     for (i = 0; i < NC; i++) {
-      var hecho = i <= cv, pm = polvo(meas[i]);
+      var hecho = i <= cv, pm = ruido(meas[i]);
       spot(RWX[i], (RWY[i] + 0.07 + 0.42 * pm - 0.3) * relief, RWZ[i]);
       var dnl = clamp((SD - (CAM - 2.7)) / 5.4, 0, 1);
       al = (hecho ? 0.92 : 0.3) * (1 - 0.6 * dnl) * intro;
@@ -411,7 +415,7 @@
     }
     ctx.globalAlpha = 1;
 
-    // 5. Eficiencia de cada tramo, al borde del camino (solo en pantallas anchas)
+    // 5. Estado de cada tramo, al borde del camino (solo en pantallas anchas)
     if (!small && W >= 900) {
       ctx.textBaseline = "alphabetic";
       for (n = 0; n < NT; n++) {
@@ -421,7 +425,7 @@
         spot(xm, (ym + 0.3 - 0.3) * relief, zm);
         var izq = SX > 176;                          // el texto va hacia afuera del camino si cabe
         if (SX < 10 || SX > W - 120 || tapada(izq ? SX - 160 : SX - 4, SY - 12, 164, 36)) continue;
-        var bajo = efTramo[n] < META, fa = (0.95 - 0.55 * dl) * intro, lx = izq ? SX - 7 : SX + 7;
+        var bajo = nivelTramo[n] < META, fa = (0.95 - 0.55 * dl) * intro, lx = izq ? SX - 7 : SX + 7;
         ctx.textAlign = izq ? "right" : "left";
         ctx.globalAlpha = fa * 0.5;
         ctx.strokeStyle = bajo ? "rgb(255,130,115)" : "rgb(157,177,204)";
@@ -430,20 +434,18 @@
         ctx.globalAlpha = fa;
         ctx.fillStyle = bajo ? "rgb(255,130,115)" : "#ffffff";
         ctx.font = "600 " + Math.round(13 * dot) + "px Inter, system-ui, sans-serif";
-        var pct = Math.round(efTramo[n]) + " %";
-        ctx.fillText(pct, lx, SY + 4);
+        ctx.fillText("Tramo " + TRAMOS.charAt(n), lx, SY + 4);
         ctx.globalAlpha = fa * 0.8;
         ctx.fillStyle = bajo ? "rgb(255,170,158)" : "rgb(157,177,204)";
         ctx.font = "500 " + Math.round(11 * dot) + "px Inter, system-ui, sans-serif";
-        var nombre = "Tramo " + TRAMOS.charAt(n);
-        ctx.fillText(bajo ? nombre + " · volver a aplicar" : nombre, lx, SY + 4 + Math.round(14 * dot));
+        ctx.fillText(estado(nivelTramo[n]), lx, SY + 4 + Math.round(14 * dot));
       }
       ctx.textAlign = "left";
       ctx.globalAlpha = 1;
     }
 
-    // 6. Polvo que levanta el punto de medición: una nube en el tramo seco, casi nada en el regado.
-    //    Cada partícula se queda donde se levantó, sube, se abre y se la lleva el viento.
+    // 6. Ruido de la señal alrededor del punto de medición: una nube en el tramo fuera de rango, casi nada en el estable.
+    //    Cada partícula se queda donde apareció, sube, se abre y se dispersa.
     var NP = Math.round((small ? 210 : 420) * quality), pr = rng(3);
     var finPasada = 1 - smooth(0.955, 0.995, veh);
     for (n = 0; n < NP; n++) {
@@ -451,14 +453,14 @@
       var age = reduce ? ph : (ph + time * 0.2) % 1;
       var ub = veh - age * 0.17;
       if (ub < 0) continue;
-      var dd = polvo(ef[Math.min(NC - 1, Math.floor(ub * NC))]);
+      var dd = ruido(nivel[Math.min(NC - 1, Math.floor(ub * NC))]);
       var wz = roadZ(ub), wx = valleyX(wz), a8 = Math.pow(age, 0.8);
       var mece = reduce ? 0 : 0.025 * Math.sin(time * 1.3 + n * 1.3) * age;
       spot(wx + (r1 - 0.5) * (0.05 + 0.55 * a8) + 0.26 * age * age + mece,
            (height(wx, wz) + 0.02 + (0.08 + 0.46 * r2) * a8 * (0.4 + 0.6 * dd) - 0.3) * relief,
            wz + (r3 - 0.5) * 0.2 * age);
       al = smooth(0, 0.05, age) * Math.pow(1 - age, 1.6) * (0.08 + 0.92 * dd) * intro * finPasada;
-      if (ptr.on && regando) {                     // el riego también asienta el polvo que está en el aire
+      if (ptr.on && ajustando) {                     // el ajuste también disipa la nube que tiene cerca
         var dp = Math.sqrt((SX - ptr.x) * (SX - ptr.x) + (SY - ptr.y) * (SY - ptr.y));
         if (dp < 110) al *= smooth(20, 110, dp);
       }
@@ -482,7 +484,7 @@
     spot(vx, (height(vx, vz) + 0.035 - 0.3) * relief, vz);
     var VX = SX, VY = SY;
     var vis = intro * smooth(0, 0.035, veh) * (1 - smooth(0.955, 0.995, veh));
-    var eNow = ef[cv], alerta = Math.max(flash, 0);
+    var eNow = nivel[cv], alerta = Math.max(flash, 0);
     var ringCol = alerta > 0.05 ? "rgb(255,130,115)" : "rgb(66,186,196)";
     var halo = ctx.createRadialGradient(VX, VY, 0, VX, VY, 34 * dot);
     halo.addColorStop(0, alerta > 0.05 ? "rgba(255,130,115,0.5)" : "rgba(66,186,196,0.42)");
@@ -502,7 +504,7 @@
     ctx.beginPath(); ctx.arc(VX, VY, 4.2 * dot, 0, 6.2832); ctx.fill();
 
     // etiqueta con la lectura, pegada al punto
-    var txt = lecturaMp + " µg/m³";
+    var txt = "Lectura " + lectura;
     ctx.font = "600 " + Math.round(12 * dot) + "px Inter, system-ui, sans-serif";
     var tw = ctx.measureText(txt).width, th = Math.round(22 * dot), tx = VX + 14 * dot, ty = VY - 30 * dot;
     if (tx + tw + 16 > W) tx = VX - 14 * dot - tw - 16;
@@ -519,7 +521,7 @@
     ctx.textBaseline = "alphabetic";
     ctx.globalAlpha = 1;
 
-    // 8. Riego: el alcance del cursor sobre el camino y las gotas
+    // 8. Ajuste: el alcance del cursor sobre el camino y sus marcas
     if (ptr.on && !reduce) {
       var near = 1e9;
       for (i = 0; i < NC; i += 2) {
@@ -529,7 +531,7 @@
       var prox = 1 - clamp((Math.sqrt(near) - 60) / 120, 0, 1);    // se insinúa al acercarse al camino
       if (prox > 0.02) {
         var Rr = ptr.touch ? 92 : 66;
-        ctx.globalAlpha = 0.16 + 0.5 * prox * (regando ? 1 : 0.6);
+        ctx.globalAlpha = 0.16 + 0.5 * prox * (ajustando ? 1 : 0.6);
         ctx.strokeStyle = "rgb(120,226,234)"; ctx.lineWidth = 1.25;
         ctx.setLineDash([3, 5]);
         ctx.beginPath(); ctx.arc(ptr.x, ptr.y, Rr * (0.62 + 0.38 * prox), 0, 6.2832); ctx.stroke();
@@ -537,9 +539,9 @@
       }
     }
     ctx.fillStyle = "rgb(150,234,240)";
-    for (i = 0; i < drops.length; i++) {
-      ctx.globalAlpha = clamp(drops[i].a, 0, 1) * 0.9;
-      ctx.fillRect(drops[i].x - 1, drops[i].y - 2.5, 2, 5);
+    for (i = 0; i < marcas.length; i++) {
+      ctx.globalAlpha = clamp(marcas[i].a, 0, 1) * 0.9;
+      ctx.fillRect(marcas[i].x - 1, marcas[i].y - 2.5, 2, 5);
     }
     ctx.globalAlpha = 1;
 
@@ -553,7 +555,7 @@
     }
   }
 
-  // Manchas suaves para la nube de polvo: una pálida y una cálida (tramo bajo la meta)
+  // Manchas suaves para la nube: una pálida y una cálida (tramo bajo la meta)
   var NUBE = [[226, 247, 249], [255, 214, 196]].map(function (c) {
     var cv = document.createElement("canvas");
     cv.width = cv.height = 64;
@@ -620,7 +622,7 @@
     window.addEventListener("pointerup", function (e) { if (e.pointerType === "touch" && ptr.on) ptr.fin = time + 0.45; }, { passive: true });
     window.addEventListener("pointercancel", function () { if (ptr.on) ptr.fin = time + 0.2; }, { passive: true });
     document.documentElement.addEventListener("pointerleave", function (e) {
-      if (e.pointerType === "touch") return;       // al levantar el dedo el riego termina con su propio plazo
+      if (e.pointerType === "touch") return;       // al levantar el dedo el ajuste termina con su propio plazo
       ptr.on = false; tmx = 0; tmy = 0;
     });
     window.addEventListener("blur", function () { ptr.on = false; });
@@ -629,7 +631,7 @@
       busy = e.detail === "verificando";
       if (e.detail === "error") flash = 1;
     });
-    if (hint && window.matchMedia("(hover: none)").matches) hint.textContent = "Toca el camino para regarlo";
+    if (hint && window.matchMedia("(hover: none)").matches) hint.textContent = "Toca el camino para estabilizar la señal";
     document.documentElement.classList.add("fondo-vivo");
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(kick);
