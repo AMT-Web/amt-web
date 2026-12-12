@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal AMT | Acceso clientes</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a1630">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body class="access-page portal-page">
+  <!-- Fondo: relieve de puntos con red de captura, el mismo lenguaje del inicio -->
+  <canvas class="portal-bg" id="portal-bg" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <a class="logo" href="../" aria-label="AMT, inicio">
+      <img src="../assets/img/logo-blanco.png" width="1400" height="422" alt="AMT. Medimos, analizamos, creamos valor">
+    </a>
+    <a class="btn btn-quiet btn-small" href="../" style="margin-left:auto">Volver al inicio</a>
+  </header>
+
+  <main class="portal">
+    <section class="portal-card" aria-labelledby="portal-titulo">
+      <div class="portal-head">
+        <span class="portal-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        </span>
+        <h1 class="display" id="portal-titulo">Portal AMT</h1>
+        <p>Acceso clientes</p>
+      </div>
+
+      <!-- Ingreso con usuario y clave -->
+      <div id="acceso-pendiente">
+        <form class="portal-form" id="acceso-form" novalidate>
+          <label for="acceso-usuario">Usuario</label>
+          <div class="portal-field">
+            <input id="acceso-usuario" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="nombre@empresa.com" required>
+          </div>
+
+          <label for="acceso-clave">Clave</label>
+          <div class="portal-field has-toggle">
+            <input id="acceso-clave" type="password" autocomplete="current-password" required>
+            <button class="portal-toggle" id="acceso-ver" type="button" aria-pressed="false" aria-controls="acceso-clave">Mostrar</button>
+          </div>
+
+          <button class="portal-submit" id="acceso-enviar" type="submit">
+            <span class="ico" aria-hidden="true">
+              <svg class="ico-lock" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              <span class="portal-spinner"></span>
+            </span>
+            <span class="lbl" id="acceso-enviar-texto">Ingresar</span>
+            <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+
+          <div class="portal-alert" id="acceso-aviso" role="alert" hidden>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19h18L12 4z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
+            <p id="acceso-aviso-texto"></p>
+          </div>
+        </form>
+        <p class="portal-help">¿Problemas de acceso o aún no tienes usuario? <a href="mailto:contacto@amt-chile.com?subject=Acceso%20al%20Portal%20AMT">Escríbenos</a></p>
+      </div>
+
+      <!-- Ingreso directo a la plataforma (config.js, platformLive: true) -->
+      <div id="acceso-activo" hidden>
+        <a class="portal-submit" id="ir-plataforma" href="https://portal.amt-chile.com/">
+          <span class="ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          </span>
+          <span class="lbl">Ingresar a la plataforma</span>
+          <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
+        <p class="portal-help">¿Problemas de acceso o aún no tienes usuario? <a href="mailto:contacto@amt-chile.com?subject=Acceso%20al%20Portal%20AMT">Escríbenos</a></p>
+      </div>
+    </section>
+
+    <!-- Las tres ideas de la marca, en rotación -->
+    <div class="portal-quotes" id="portal-quotes">
+      <div class="portal-quote" id="portal-quote" aria-live="off">
+        <h2 id="portal-quote-t">Medimos</h2>
+        <p id="portal-quote-s">Capturamos el dato donde ocurre el proceso, con trazabilidad desde el origen.</p>
+      </div>
+      <div class="portal-dots" role="group" aria-label="Ideas de AMT">
+        <button type="button" class="is-on" aria-label="Medimos" aria-current="true"></button>
+        <button type="button" aria-label="Analizamos"></button>
+        <button type="button" aria-label="Creamos valor"></button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap"><p>© 2026 AMT SpA, Santiago de Chile</p></div>
+  </footer>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/acceso.js"></script>
+  <script src="../assets/js/acceso-fondo.js"></script>
+</body>
+</html>
