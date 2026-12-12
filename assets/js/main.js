@@ -44,9 +44,15 @@
     return cur;
   }
   function miles(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
-  function clock(sec) {
-    var s = (10 * 3600 + 52 * 60 + 36 + sec) % 86400;
-    return pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
+  // Hora actual de Chile continental, sea cual sea la zona horaria de quien visita
+  var CLOCK_FMT = null;
+  try {
+    CLOCK_FMT = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  } catch (e) { CLOCK_FMT = null; }
+  function clock() {
+    var d = new Date();
+    if (CLOCK_FMT) { try { return CLOCK_FMT.format(d); } catch (e) { /* sigue abajo */ } }
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
   }
 
   /* ---------- 1. Historia con scroll ---------- */
@@ -63,6 +69,10 @@
     var hud = story.querySelector(".hud");
     var cue = story.querySelector(".scroll-cue");
     var hudTime = byId("hud-time"), hudSrc = byId("hud-src"), hudCount = byId("hud-count"), hudValid = byId("hud-valid");
+    // El reloj del panel corre siempre, también con "reducir movimiento"
+    function tickClock() { if (hudTime) hudTime.textContent = clock(); }
+    tickClock();
+    window.setInterval(tickClock, 1000);
 
     var W = 0, H = 0, dpr = 1, small = false, unit = 1;
     var L = 0, R = 0, T = 0, B = 0;              // rectángulo del gráfico
@@ -287,9 +297,8 @@
       var tick = Math.floor(time * 2);
       if (tick !== lastHud) {
         lastHud = tick;
-        hudTime.textContent = clock(Math.floor(time));
         hudSrc.textContent = SOURCES[active % SOURCES.length];
-        hudCount.textContent = miles(12480 + Math.floor(time * 7));
+        hudCount.textContent = miles(49920 + Math.floor(time * 28));
         hudValid.textContent = (98.6 + 0.3 * Math.sin(time * 0.4)).toFixed(1).replace(".", ",") + " %";
       }
 
