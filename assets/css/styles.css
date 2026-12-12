@@ -404,7 +404,9 @@ html:not(.js) #levels-canvas { display: none; }
 .portal-help { margin-top: 1.25rem; text-align: center; font-size: 0.875rem; color: var(--on-dark-muted); }
 .portal-help a { color: var(--teal-light); font-weight: 600; text-underline-offset: 4px; }
 
-.portal-quotes { max-width: 30rem; min-height: 6rem; text-align: center; }
+.portal-quotes { position: relative; max-width: 30rem; min-height: 6rem; text-align: center; }
+/* velo oscuro para que las frases se lean sobre el fondo en movimiento */
+.portal-quotes::before { content: ""; position: absolute; z-index: -1; inset: -1.5rem clamp(-3.5rem, -5vw, -1rem) -2rem; border-radius: 50%; background: radial-gradient(closest-side, rgba(10, 22, 48, 0.84) 0%, rgba(10, 22, 48, 0.55) 52%, rgba(10, 22, 48, 0) 100%); pointer-events: none; }
 .portal-quote { transition: opacity 0.42s ease, transform 0.42s ease; }
 .portal-quote.is-out { opacity: 0; transform: translateY(6px); }
 .portal-quote h2 { font-family: var(--display); font-stretch: 125%; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.015em; color: var(--white); }
@@ -414,6 +416,18 @@ html:not(.js) #levels-canvas { display: none; }
 .portal-dots button::after { content: ""; position: absolute; top: 50%; left: 50%; width: 0.4rem; height: 0.1875rem; border-radius: 99px; background: rgba(255, 255, 255, 0.28); transform: translate(-50%, -50%); transition: width 0.4s ease, background-color 0.4s ease; }
 .portal-dots button:hover::after { background: rgba(255, 255, 255, 0.55); }
 .portal-dots button.is-on::after { width: 1.1rem; background: var(--teal-light); }
+
+/* Lectura de la simulación del fondo, con la pista para regar el camino (solo con el fondo en movimiento y en pantallas anchas) */
+.portal-hud { display: none; left: auto; right: var(--gutter); bottom: 1.5rem; }
+.portal-hud dd { min-width: 3.4rem; }
+.portal-hud dd.is-low, .portal-hud dd.is-low small { color: var(--alert); }
+.portal-hint { display: flex; align-items: center; gap: 0.6rem; margin: 0.8rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--hair-dark); font-size: 0.75rem; color: var(--on-dark); transition: opacity 0.8s ease; }
+.portal-hint::before { content: ""; flex: none; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: 1.5px dashed rgba(120, 226, 234, 0.8); background: radial-gradient(circle, rgba(120, 226, 234, 0.95) 0 18%, transparent 24%); }
+.portal-hint.is-done { opacity: 0.55; }
+@media (min-width: 80rem) { html.fondo-vivo .portal-hud { display: block; } }
+@media (min-width: 80rem) and (max-width: 84.99rem) { .portal-hud dl { grid-template-columns: repeat(2, auto); gap: 0.55rem 1.4rem; } .portal-hint { max-width: 13rem; } }
+/* En pantallas angostas la tarjeta baja y deja una franja para ver el fondo */
+@media (max-width: 699px) { html.fondo-listo .portal { padding-top: calc(var(--nav-h) + clamp(6.5rem, 19vh, 10.5rem)); } }
 
 /* ---------- Aparición al entrar en pantalla ---------- */
 .js [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }

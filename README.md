@@ -30,7 +30,7 @@ assets/css/styles.css     Estilos; los colores de marca están al inicio, en :ro
 assets/js/main.js         Interacción del inicio (ver abajo)
 assets/js/config.js       Dirección de la plataforma y si ya está publicada
 assets/js/acceso.js       Formulario de ingreso, frases en rotación y estado según config.js
-assets/js/acceso-fondo.js Fondo animado de la página de acceso (relieve de puntos y red)
+assets/js/acceso-fondo.js Fondo interactivo de la página de acceso (valle con camino; ver abajo)
 assets/img/               Logo (blanco y color), íconos y og.jpg (imagen al compartir el enlace)
 assets/fonts/             Archivo (títulos) e Inter (texto), alojadas en el sitio
 ```
@@ -51,6 +51,30 @@ assets/fonts/             Archivo (títulos) e Inter (texto), alojadas en el sit
 Todo se dibuja en `<canvas>`, sin librerías. Respeta "reducir movimiento" del
 sistema, funciona con teclado y tiene menú plegable en pantallas angostas. Sin
 JavaScript el contenido se lee como texto y el logo se muestra como imagen.
+
+## El fondo de la página de acceso
+
+`assets/js/acceso-fondo.js` dibuja en `<canvas>`, sin librerías, el mismo valle
+de puntos del inicio, visto con un camino por el fondo:
+
+- Un punto de medición recorre el camino y levanta polvo según el estado de
+  cada tramo: una nube en el tramo seco, casi nada en el recién regado. Lleva
+  pegada su lectura (MP10) y deja dibujada sobre el camino la lectura de la
+  pasada y, al borde, la eficiencia de cada tramo.
+- El cursor (o el dedo) riega el camino: donde pasa, el polvo baja y la
+  eficiencia de ese tramo sube en la siguiente pasada. El riego se seca solo.
+- Los puntos de captura al borde del camino se enlazan entre sí y con la
+  tarjeta de ingreso: el dato llega al portal.
+- El fondo acompaña al formulario: un barrido mientras verifica y un destello
+  si el ingreso no resulta (`acceso.js` avisa con el evento `amt:acceso`).
+- En pantallas anchas, un panel muestra la lectura ("Simulación de una
+  medición"). En teléfonos la tarjeta baja y deja una franja para ver la escena.
+
+Todos los datos del fondo son una simulación (`EF0` y `KM` al inicio del
+archivo) y el panel lo dice. Con "reducir movimiento" se dibuja un solo cuadro
+y no hay interacción. Si el equipo no alcanza a dibujar a tiempo, el fondo baja
+solo la cantidad de puntos. El encuadre de cada tamaño de pantalla está en
+`VISTA_ANCHA` y `VISTA_ANGOSTA`.
 
 ## Direcciones
 

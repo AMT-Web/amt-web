@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../assets/css/styles.css">
 </head>
 <body class="access-page portal-page">
-  <!-- Fondo: relieve de puntos con red de captura, el mismo lenguaje del inicio -->
+  <!-- Fondo: el valle de puntos del inicio con un camino; un punto de medición lo recorre y el cursor lo riega -->
   <canvas class="portal-bg" id="portal-bg" aria-hidden="true"></canvas>
 
   <header class="nav">
@@ -85,6 +85,18 @@
         <button type="button" aria-label="Analizamos"></button>
         <button type="button" aria-label="Creamos valor"></button>
       </div>
+    </div>
+
+    <!-- Lectura de la simulación que corre en el fondo y pista para regar el camino -->
+    <div class="hud portal-hud" id="portal-hud" aria-hidden="true">
+      <p class="hud-title"><i></i>Simulación de una medición</p>
+      <dl>
+        <div><dt>Tramo</dt><dd id="sim-km">Km 18</dd></div>
+        <div><dt>MP10</dt><dd><span id="sim-mp">137</span> <small>µg/m³</small></dd></div>
+        <div><dt>Camino</dt><dd id="sim-cond">Regado</dd></div>
+        <div><dt>Eficiencia</dt><dd><span id="sim-ef">88</span> <small>%</small></dd></div>
+      </dl>
+      <p class="portal-hint" id="portal-hint">Pasa el cursor por el camino para regarlo</p>
     </div>
   </main>
 

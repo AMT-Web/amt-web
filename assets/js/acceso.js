@@ -31,11 +31,16 @@
     avisoTexto.textContent = texto;
     aviso.hidden = false;
   }
+  // El fondo de la página acompaña lo que pasa en el formulario (acceso-fondo.js)
+  function avisarFondo(estado) {
+    try { document.dispatchEvent(new CustomEvent("amt:acceso", { detail: estado })); } catch (e) { /* sin CustomEvent el fondo no responde */ }
+  }
   function ocupado(si) {
     enviar.disabled = si;
     enviar.classList.toggle("is-busy", si);
     enviar.setAttribute("aria-busy", si ? "true" : "false");
     enviarTexto.textContent = si ? "Verificando…" : "Ingresar";
+    avisarFondo(si ? "verificando" : "listo");
   }
 
   if (form && !cfg.platformLive) {
@@ -65,6 +70,7 @@
         clave.value = "";
         ocupado(false);
         mostrarAviso("Usuario o clave incorrectos. Revisa tus datos o solicita acceso a AMT.");
+        avisarFondo("error");
         clave.focus();
       }, 1100 + Math.random() * 500);
     });
