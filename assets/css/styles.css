@@ -257,7 +257,8 @@ html:not(.js) #story-canvas, html:not(.js) .story-bars, html:not(.js) .scroll-cu
 /* ---------- Quiénes somos ---------- */
 .about-lead { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(1.5rem, 6vw, 5.5rem); margin-top: clamp(2rem, 4vw, 3rem); align-items: end; }
 .about-statement { font-family: var(--display); font-stretch: 112%; font-weight: 600; font-size: clamp(1.625rem, 3.5vw, 2.75rem); line-height: 1.1; letter-spacing: -0.022em; color: var(--navy); text-wrap: balance; }
-.about-text { font-size: clamp(1.0625rem, 1.4vw, 1.1875rem); line-height: 1.55; color: var(--muted); }
+.about-text { font-size: clamp(1.0625rem, 1.4vw, 1.1875rem); line-height: 1.55; color: var(--muted); text-wrap: pretty; }
+.about-text .nombre { white-space: nowrap; }
 .proof { margin-top: clamp(3rem, 6vw, 5rem); padding-top: clamp(1.75rem, 3.5vw, 2.5rem); border-top: 1px solid var(--hair); }
 .proof-title { font-size: 0.9375rem; font-weight: 600; color: var(--petrol); }
 .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem clamp(1rem, 3vw, 2.5rem); margin-top: 1.5rem; }

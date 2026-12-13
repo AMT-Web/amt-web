@@ -111,6 +111,10 @@ DNS del dominio.
 ## Para que nos encuentren
 
 - Título, descripción y datos de organización (JSON-LD) en `index.html`.
+- El nombre del sitio para buscadores es "AMT Chile". Va escrito igual en el
+  título, en `og:site_name` y en los datos `WebSite` (JSON-LD) de `index.html`;
+  si cambia, se cambia en los tres.
+- Al cambiar el contenido del inicio, poner al día `lastmod` en `sitemap.xml`.
 - `og.jpg` es la imagen que aparece al compartir el enlace en WhatsApp o LinkedIn.
 - Al publicar: dar de alta el sitio en Google Search Console y enviar `sitemap.xml`.
 
